@@ -8,11 +8,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target:
-          - x86_64-apple-darwin
-          - aarch64-apple-darwin
+        include:
+          - runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - runner: macos-15
+            target: aarch64-apple-darwin
 
-    runs-on: macos-latest
+    runs-on: ${{ matrix.runner }}
 
     steps:
       - uses: actions/checkout@v4
@@ -25,11 +27,13 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Rust targets
+      - name: Verify architecture and Rust
         run: |
-          rustup target add x86_64-apple-darwin
-          rustup target add aarch64-apple-darwin
+          uname -m
+          rustup show
+          rustup target add ${{ matrix.target }}
           rustup target list --installed
+          rustc -Vv
 
       - name: Install dependencies
         run: npm ci
@@ -41,5 +45,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Betaflight-${{ matrix.target }}
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+          path: |
+            **/target/**/release/bundle/dmg/*.dmg
           if-no-files-found: error
